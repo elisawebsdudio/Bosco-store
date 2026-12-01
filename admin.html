@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bosco Store Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.admin-container {
+  padding: 20px;
+  max-width: 1000px;
+  margin: auto;
+}
+.order-card {
+  background: white;
+  padding: 18px;
+  margin: 15px 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #0001;
+}
+.order-card p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.approve { background: #087f5b; }
+.reject { background: #c0392b; }
+.status { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">Bosco Store Admin</div>
+</header>
+
+<main class="admin-container">
+  <h2>Order Management</h2>
+  <p>Review and manage customer orders.</p>
+
+  <div id="orders"></div>
+</main>
+
+<script>
+function displayOrders() {
+  const orders = JSON.parse(
+    localStorage.getItem("boscoOrders") || "[]"
+  );
+
+  const container = document.getElementById("orders");
+
+  if (orders.length === 0) {
+    container.innerHTML = "<p>No orders available.</p>";
+    return;
+  }
+
+  container.innerHTML = orders.map(order => `
+    <div class="order-card">
+      <h3>Order: ${order.reference}</h3>
+
+      <p><b>Customer:</b> ${order.customer}</p>
+      <p><b>Phone:</b> ${order.phone}</p>
+      <p><b>Address:</b> ${order.address}</p>
+      <p><b>Note:</b> ${order.note || "None"}</p>
+
+      <h4>Products:</h4>
+
+      ${order.items.map(item => `
+        <p>${item.name} × ${item.quantity}
+        = ${(item.price * item.quantity).toLocaleString()} RWF</p>
+      `).join("")}
+
+      <h3>Total: ${order.total.toLocaleString()} RWF</h3>
+
+      <p class="status">Status: ${order.status}</p>
+
+      ${
+        order.status === "Pending"
+        ? `
+          <button class="approve"
+            onclick="updateOrder('${order.reference}', 'Approved')">
+            Approve
+          </button>
+
+          <button class="reject"
+            onclick="updateOrder('${order.reference}', 'Rejected')">
+            Reject
+          </button>
+        `
+        : ""
+      }
+    </div>
+  `).join("");
+}
+
+function updateOrder(reference, status) {
+  const orders = JSON.parse(
+    localStorage.getItem("boscoOrders") || "[]"
+  );
+
+  const order = orders.find(o => o.reference === reference);
+
+  if (!order) return;
+
+  order.status = status;
+
+  localStorage.setItem("boscoOrders", JSON.stringify(orders));
+
+  alert("Order " + status + " successfully!");
+
+  displayOrders();
+}
+
+displayOrders();
+</script>
+
+</body>
+</html>
