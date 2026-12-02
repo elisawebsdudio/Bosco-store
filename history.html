@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <title>Order History - Bosco Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h2>Bosco Store</h2>
+    <p>Order History</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h3>Previous Orders</h3>
+
+      <button onclick="clearHistory()" class="delete-history-btn">
+        Delete All History
+      </button>
+
+      <div id="orderHistory">
+        Loading orders...
+      </div>
+    </section>
+
+    <a href="index.html" class="history-link">
+      ← Back to Main Page
+    </a>
+  </main>
+
+  <script src="history.js"></script>
+</body>
+</html>
