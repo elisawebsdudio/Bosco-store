@@ -236,3 +236,21 @@ footer {
 .delete-history-btn:hover {
   background: #ffd5d5;
 }
+
+
+.history-link {
+  display: block;
+  background: #087f5b;
+  color: white;
+  text-align: center;
+  padding: 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin: 15px 0;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
