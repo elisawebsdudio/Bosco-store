@@ -1,42 +1,6 @@
 
 const orderHistory = document.getElementById("orderHistory");
-
-function getSavedOrders() {
-  return JSON.parse(
-    localStorage.getItem("boscoOrderHistory") || "[]"
-  );
-}
-
-function displayHistory() {
-  const orders = getSavedOrders();
-
-  if (orders.length === 0) {
-    orderHistory.innerHTML = "<p>No orders saved yet.</p>";
-    return;
-  }
-
-  orderHistory.innerHTML = orders.map(order => `
-    <div class="history-order">
-      <h4>${escapeHTML(order.customer || "Customer")}</h4>
-      <p>Phone: ${escapeHTML(order.phone || "")}</p>
-      <p>Reference: ${escapeHTML(order.reference || "")}</p>
-      <p>Date: ${escapeHTML(order.date || "")}</p>
-
-      ${order.items.map(item => `
-        <p>
-          ${escapeHTML(item.name || item.productName || item.product || "Item")}
-          — ${escapeHTML(String(item.quantity || 0))}
-          ${escapeHTML(item.unit || "")}
-          — ${Number(item.subtotal || 0).toLocaleString()} RWF
-        </p>
-      `).join("")}
-
-      <p class="history-total">
-        Total: ${Number(order.total || 0).toLocaleString()} RWF
-      </p>
-    </div>
-  `).join("");
-}
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -48,7 +12,64 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function clearHistory() {
+function money(amount) {
+  return Number(amount).toLocaleString("en-US") + " RWF";
+}
+
+function getSavedOrders() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("boscoOrderHistory") || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function displayHistory() {
+  const orders = getSavedOrders();
+
+  if (orders.length === 0) {
+    orderHistory.innerHTML =
+      "<p>No orders saved yet.</p>";
+    return;
+  }
+
+  orderHistory.innerHTML = orders.map(order => `
+    <div class="history-order">
+
+      <h3>${escapeHTML(order.customer)}</h3>
+
+      <p><strong>Phone:</strong>
+        ${escapeHTML(order.phone)}</p>
+
+      <p><strong>Reference:</strong>
+        ${escapeHTML(order.reference)}</p>
+
+      <p><strong>Date:</strong>
+        ${escapeHTML(order.date)}</p>
+
+      <hr>
+
+      ${order.items.map(item => `
+        <p>
+          ${escapeHTML(item.name)} —
+          ${escapeHTML(item.quantity)} 
+          ${escapeHTML(item.unit)} ×
+          ${money(item.price)}
+          = ${money(item.subtotal)}
+        </p>
+      `).join("")}
+
+      <p class="history-total">
+        Total: ${money(order.total)}
+      </p>
+
+    </div>
+  `).join("");
+}
+
+clearHistoryBtn.addEventListener("click", () => {
   const orders = getSavedOrders();
 
   if (orders.length === 0) {
@@ -56,11 +77,15 @@ function clearHistory() {
     return;
   }
 
-  if (confirm("Are you sure you want to delete all order history?")) {
+  const confirmed = confirm(
+    "Are you sure you want to delete all order history?"
+  );
+
+  if (confirmed) {
     localStorage.removeItem("boscoOrderHistory");
     displayHistory();
     alert("Order history deleted.");
   }
-}
+});
 
 displayHistory();
