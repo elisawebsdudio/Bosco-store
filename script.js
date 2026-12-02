@@ -281,3 +281,25 @@ addItemBtn.addEventListener("click", addItem);
 addItem();
 displayHistory();
                                   
+
+// Delete all order history
+document.getElementById("clearHistoryBtn")
+  .addEventListener("click", () => {
+
+    const orders = getSavedOrders();
+
+    if (orders.length === 0) {
+      alert("There is no order history to delete.");
+      return;
+    }
+
+    const confirmDelete = confirm(
+      "Are you sure you want to delete ALL order history? This cannot be undone."
+    );
+
+    if (confirmDelete) {
+      localStorage.removeItem("boscoOrderHistory");
+      displayHistory();
+      alert("Order history deleted successfully.");
+    }
+  });
