@@ -6,12 +6,10 @@ const approveBtn = document.getElementById("approveBtn");
 const receiptSection = document.getElementById("receiptSection");
 const receiptContent = document.getElementById("receiptContent");
 const sendSmsBtn = document.getElementById("sendSmsBtn");
-const orderHistory = document.getElementById("orderHistory");
 
 let orderItems = [];
-let smsMessage = "";
-let orderApproved = false;
 let approvedOrder = null;
+let smsMessage = "";
 
 function money(amount) {
   return Number(amount).toLocaleString("en-US") + " RWF";
@@ -28,16 +26,17 @@ function escapeHTML(value) {
 }
 
 function addItem() {
+  const id = Date.now() + Math.random();
+
   orderItems.push({
-    id: Date.now() + Math.random(),
+    id,
     name: "",
-    unit: "Piece",
     quantity: 1,
+    unit: "Sack",
     price: 0
   });
 
   displayItems();
-  calculateTotal();
 }
 
 function displayItems() {
@@ -48,85 +47,87 @@ function displayItems() {
     card.className = "item-card";
 
     card.innerHTML = `
-      <h4>Product ${index + 1}</h4>
+      <h3>Item ${index + 1}</h3>
 
       <label>Product Name</label>
-      <input class="product-name" placeholder="e.g. Rice">
-
-      <label>Selling Unit</label>
-      <select class="product-unit">
-        ${["Sack", "Bag", "Carton", "Box", "Bottle",
-        "Piece", "Packet", "Container", "Other"]
-        .map(unit => `
-          <option value="${unit}" ${item.unit === unit ? "selected" : ""}>
-            ${unit}
-          </option>
-        `).join("")}
-      </select>
+      <input type="text" class="product-name"
+        placeholder="e.g. Rice">
 
       <label>Quantity</label>
       <input type="number" class="product-quantity"
-        min="1" step="1" value="1">
+        min="1" step="1" value="${item.quantity}">
 
-      <label>Price per unit (RWF)</label>
+      <label>Selling Unit</label>
+      <select class="product-unit">
+        <option>Sack</option>
+        <option>Bag</option>
+        <option>Carton</option>
+        <option>Box</option>
+        <option>Bottle</option>
+        <option>Piece</option>
+        <option>Packet</option>
+        <option>Container</option>
+        <option>Other</option>
+      </select>
+
+      <label>Price per Unit (RWF)</label>
       <input type="number" class="product-price"
-        min="0" step="1" value="0">
+        min="0" step="1" value="${item.price}">
 
       <p class="item-subtotal">Subtotal: 0 RWF</p>
 
-      <button type="button" class="remove-btn">
-        Remove Product
+      <button class="delete-item-btn" type="button">
+        Remove Item
       </button>
     `;
 
-    const name = card.querySelector(".product-name");
-    const unit = card.querySelector(".product-unit");
-    const quantity = card.querySelector(".product-quantity");
-    const price = card.querySelector(".product-price");
-    const subtotal = card.querySelector(".item-subtotal");
+    const nameInput = card.querySelector(".product-name");
+    const quantityInput = card.querySelector(".product-quantity");
+    const unitInput = card.querySelector(".product-unit");
+    const priceInput = card.querySelector(".product-price");
+    const subtotalText = card.querySelector(".item-subtotal");
 
-    name.value = item.name;
+    nameInput.value = item.name;
+    unitInput.value = item.unit;
 
-    name.addEventListener("input", () => {
-      item.name = name.value;
-    });
+    function updateItem() {
+      item.name = nameInput.value;
+      item.quantity = Number(quantityInput.value);
+      item.unit = unitInput.value;
+      item.price = Number(priceInput.value);
 
-    unit.addEventListener("change", () => {
-      item.unit = unit.value;
-    });
+      const subtotal =
+        item.quantity * item.price;
 
-    function update() {
-      item.quantity = Math.max(
-        1,
-        Math.floor(Number(quantity.value) || 1)
-      );
-
-      item.price = Math.max(0, Number(price.value) || 0);
-
-      subtotal.textContent =
-        "Subtotal: " + money(item.quantity * item.price);
+      subtotalText.textContent =
+        "Subtotal: " + money(subtotal);
 
       calculateTotal();
     }
 
-    quantity.addEventListener("input", update);
-    price.addEventListener("input", update);
+    nameInput.addEventListener("input", updateItem);
+    quantityInput.addEventListener("input", updateItem);
+    unitInput.addEventListener("change", updateItem);
+    priceInput.addEventListener("input", updateItem);
 
-    card.querySelector(".remove-btn").addEventListener("click", () => {
-      orderItems = orderItems.filter(p => p.id !== item.id);
-      displayItems();
-      calculateTotal();
-    });
+    card.querySelector(".delete-item-btn")
+      .addEventListener("click", () => {
+        orderItems = orderItems.filter(
+          current => current.id !== item.id
+        );
+        displayItems();
+        calculateTotal();
+      });
 
     itemsContainer.appendChild(card);
-    update();
+    updateItem();
   });
 }
 
 function calculateTotal() {
-  const total = orderItems.reduce(
-    (sum, item) => sum + item.quantity * item.price, 0
-  );
+  const total = orderItems.reduce((sum, item) => {
+    return sum + (item.quantity * item.price);
+  }, 0);
 
   grandTotal.textContent = money(total);
   return total;
@@ -134,7 +135,9 @@ function calculateTotal() {
 
 function getSavedOrders() {
   try {
-    return JSON.parse(localStorage.getItem("boscoOrderHistory")) || [];
+    return JSON.parse(
+      localStorage.getItem("boscoOrderHistory") || "[]"
+    );
   } catch {
     return [];
   }
@@ -143,134 +146,95 @@ function getSavedOrders() {
 function saveOrder(order) {
   const orders = getSavedOrders();
   orders.unshift(order);
-  localStorage.setItem("boscoOrderHistory", JSON.stringify(orders));
-}
 
-function displayHistory() {
-  const orders = getSavedOrders();
-
-  if (orders.length === 0) {
-    orderHistory.innerHTML = "<p>No orders saved yet.</p>";
-    return;
-  }
-
-  orderHistory.innerHTML = orders.map(order => `
-    <div class="history-order">
-      <h4>${escapeHTML(order.reference)}</h4>
-      <p><strong>Customer:</strong> ${escapeHTML(order.customer)}</p>
-      <p><strong>Phone:</strong> ${escapeHTML(order.phone)}</p>
-      <p><strong>Date:</strong> ${escapeHTML(order.date)}</p>
-
-      ${order.items.map(item => `
-        <p>
-          ${escapeHTML(item.name)}:
-          ${item.quantity} ${escapeHTML(item.unit)}
-          × ${money(item.price)}
-          = ${money(item.quantity * item.price)}
-        </p>
-      `).join("")}
-
-      <p class="history-total">
-        Total: ${money(order.total)}
-      </p>
-    </div>
-  `).join("");
+  localStorage.setItem(
+    "boscoOrderHistory",
+    JSON.stringify(orders)
+  );
 }
 
 approveBtn.addEventListener("click", () => {
-  const customer = document.getElementById("customerName").value.trim();
-  const phone = document.getElementById("customerPhone").value.trim();
+  const customer = document.getElementById("customerName")
+    .value.trim();
+
+  const phone = document.getElementById("customerPhone")
+    .value.trim();
 
   if (!customer || !phone) {
-    alert("Enter the customer's name and phone number.");
+    alert("Please enter the customer's name and phone number.");
     return;
   }
 
   if (orderItems.length === 0) {
-    alert("Add at least one product.");
+    alert("Please add at least one item.");
     return;
   }
 
-  const invalid = orderItems.some(item =>
-    !item.name.trim() ||
-    item.quantity < 1 ||
-    item.price <= 0
-  );
-
-  if (invalid) {
-    alert("Complete all product names, quantities and prices.");
-    return;
+  for (const item of orderItems) {
+    if (!item.name.trim() || !Number.isInteger(item.quantity) ||
+        item.quantity < 1 || !Number.isFinite(item.price) ||
+        item.price < 0) {
+      alert("Please check all product names, quantities and prices.");
+      return;
+    }
   }
 
   const total = calculateTotal();
 
-  const order = {
+  approvedOrder = {
     reference: "BS-" + Date.now(),
-    customer: customer,
-    phone: phone,
+    customer,
+    phone,
     date: new Date().toLocaleString(),
-    items: orderItems.map(item => ({ ...item })),
-    total: total
+    items: orderItems.map(item => ({
+      name: item.name,
+      quantity: item.quantity,
+      unit: item.unit,
+      price: item.price,
+      subtotal: item.quantity * item.price
+    })),
+    total
   };
 
-  let lines = [
-    "Dear " + customer + ",",
-    "Your Bosco Store order is confirmed:",
-    ""
-  ];
+  smsMessage =
+    "BOSCO STORE RECEIPT\n" +
+    "Customer: " + customer + "\n" +
+    "Reference: " + approvedOrder.reference + "\n\n";
 
-  order.items.forEach(item => {
-    lines.push(
+  approvedOrder.items.forEach(item => {
+    smsMessage +=
       item.name + ": " +
       item.quantity + " " + item.unit +
       " x " + money(item.price) +
-      " = " + money(item.quantity * item.price)
-    );
+      " = " + money(item.subtotal) + "\n";
   });
 
-  lines.push("");
-  lines.push("TOTAL: " + money(total));
-  lines.push("Thank you for shopping with Bosco Store.");
+  smsMessage += "\nTOTAL: " + money(total);
 
-  smsMessage = lines.join("\n");
-  approvedOrder = order;
-  orderApproved = true;
+  saveOrder(approvedOrder);
 
   receiptContent.innerHTML = `
-    <p><strong>Reference:</strong> ${escapeHTML(order.reference)}</p>
-    <p><strong>Customer:</strong> ${escapeHTML(customer)}</p>
-    <p><strong>Phone:</strong> ${escapeHTML(phone)}</p>
-    <hr>
-    ${order.items.map(item => `
-      <p>
-        ${escapeHTML(item.name)} —
-        ${item.quantity} ${escapeHTML(item.unit)}
-        × ${money(item.price)}
-        = <strong>${money(item.quantity * item.price)}</strong>
-      </p>
-    `).join("")}
-    <hr>
-    <h2>${money(total)}</h2>
+    <h3>Order approved!</h3>
+    <p>Customer: ${escapeHTML(customer)}</p>
+    <p>Phone: ${escapeHTML(phone)}</p>
+    <p>Reference: ${escapeHTML(approvedOrder.reference)}</p>
+    <p>Total: <strong>${money(total)}</strong></p>
   `;
 
   receiptSection.classList.remove("hidden");
+  receiptSection.scrollIntoView({ behavior: "smooth" });
 
-  saveOrder(order);
-  displayHistory();
-
-  alert("Order approved and saved successfully!");
+  alert("Order approved and saved!");
 });
 
 sendSmsBtn.addEventListener("click", () => {
-  if (!orderApproved || !approvedOrder) {
-    alert("Approve the order first.");
+  if (!approvedOrder) {
+    alert("Please approve an order first.");
     return;
   }
 
-  const phone = approvedOrder.phone;
-
   const url =
-    "sms:" + encodeURIComponent(phone) +
+    "sms:" + encodeURIComponent(approvedOrder.phone) +
     "?body=" + encodeURIComponent(smsMessage);
 
   window.location.href = url;
@@ -279,27 +243,4 @@ sendSmsBtn.addEventListener("click", () => {
 addItemBtn.addEventListener("click", addItem);
 
 addItem();
-displayHistory();
-                                  
-
-// Delete all order history
-document.getElementById("clearHistoryBtn")
-  .addEventListener("click", () => {
-
-    const orders = getSavedOrders();
-
-    if (orders.length === 0) {
-      alert("There is no order history to delete.");
-      return;
-    }
-
-    const confirmDelete = confirm(
-      "Are you sure you want to delete ALL order history? This cannot be undone."
-    );
-
-    if (confirmDelete) {
-      localStorage.removeItem("boscoOrderHistory");
-      displayHistory();
-      alert("Order history deleted successfully.");
-    }
-  });
+    
